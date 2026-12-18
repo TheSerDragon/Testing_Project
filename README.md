@@ -87,8 +87,8 @@ src/test/resources/
 
 ### 1) Клонирование репозитория
 ```bash
-git clone https://github.com/amasovich/mifi-ui-testing-final-project.git
-cd mifi-ui-testing-final-project
+git clone https://github.com/TheSerDragon/Testing_Project.git
+cd Testing_Project
 ```
 
 ### 2) Установка зависимостей
