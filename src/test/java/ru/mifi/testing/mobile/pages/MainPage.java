@@ -1,87 +1,43 @@
 package ru.mifi.testing.mobile.pages;
 
+import io.appium.java_client.AppiumBy;
 import io.appium.java_client.android.AndroidDriver;
 import org.openqa.selenium.By;
-import org.openqa.selenium.support.ui.ExpectedConditions;
-import org.openqa.selenium.support.ui.WebDriverWait;
 
-/**
- * Page Object главного экрана мобильного приложения Wikipedia.
- *
- * <p>
- * Отвечает за:
- * <ul>
- *     <li>пропуск онбординга</li>
- *     <li>проверку открытия главного экрана</li>
- *     <li>переход к экрану поиска</li>
- * </ul>
- * </p>
- */
-public class MainPage {
+import java.time.Duration;
 
-    private final AndroidDriver driver;
-    private final WebDriverWait wait;
+public class MainPage extends BasePage {
 
-    /**
-     * Контейнер поиска на главном экране
-     */
-    private final By searchContainer =
-            By.id("org.wikipedia.alpha:id/search_container");
+    private final By forwardButton = AppiumBy.accessibilityId("Forward");
+    private final By lastStepButton = AppiumBy.androidUIAutomator(
+            "new UiSelector().textMatches(\"(?i)(get started|done|continue|skip|accept|got it)\")");
+    private final By searchTab = AppiumBy.androidUIAutomator(
+            "new UiSelector().text(\"Search\")");
 
-    /**
-     * Кнопка Skip в онбординге
-     */
-    private final By skipButton =
-            By.id("org.wikipedia.alpha:id/fragment_onboarding_skip_button");
-
-    public MainPage(AndroidDriver driver, WebDriverWait wait) {
-        this.driver = driver;
-        this.wait = wait;
+    public MainPage(AndroidDriver driver, Duration timeout, String appPackage) {
+        super(driver, timeout, appPackage);
     }
 
-    /**
-     * Пропуск онбординга, если он отображается.
-     * <p>
-     * Метод безопасен: если онбординга нет — ничего не делает.
-     * </p>
-     */
+    /** Листает приветствие, пока не появится нижнее меню. */
     public void skipOnboardingIfPresent() {
-
-        if (!driver.findElements(skipButton).isEmpty()) {
-            driver.findElement(skipButton).click();
-            System.out.println("[INFO] Onboarding skipped");
-        } else {
-            System.out.println("[INFO] Onboarding not present");
+        By navBar = id("main_nav_bar");
+        for (int step = 0; step < 15; step++) {
+            wait.until(d -> !d.findElements(navBar).isEmpty()
+                    || !d.findElements(forwardButton).isEmpty()
+                    || !d.findElements(lastStepButton).isEmpty());
+            if (!driver.findElements(navBar).isEmpty()) {
+                return;
+            }
+            clickIfAppears(forwardButton, Duration.ofSeconds(1));
+            clickIfAppears(lastStepButton, Duration.ofSeconds(1));
         }
     }
 
-    /**
-     * Проверка, что главный экран открыт
-     *
-     * @return true — если главный экран успешно загружен
-     */
     public boolean isOpened() {
-
-        boolean opened = wait.until(
-                ExpectedConditions.presenceOfElementLocated(searchContainer)
-        ).isDisplayed();
-
-        if (opened) {
-            System.out.println("[INFO] Main page opened");
-        }
-
-        return opened;
+        return isVisible(id("main_nav_bar"));
     }
 
-    /**
-     * Открывает экран поиска
-     */
     public void openSearch() {
-
-        wait.until(
-                ExpectedConditions.presenceOfElementLocated(searchContainer)
-        ).click();
-
-        System.out.println("[INFO] Search screen opened");
+        click(searchTab);
     }
 }

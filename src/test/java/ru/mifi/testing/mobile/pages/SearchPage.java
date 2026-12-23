@@ -1,105 +1,57 @@
 package ru.mifi.testing.mobile.pages;
 
+import io.appium.java_client.AppiumBy;
 import io.appium.java_client.android.AndroidDriver;
 import org.openqa.selenium.By;
+import org.openqa.selenium.StaleElementReferenceException;
 import org.openqa.selenium.WebElement;
-import org.openqa.selenium.support.ui.ExpectedConditions;
-import org.openqa.selenium.support.ui.WebDriverWait;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.stream.Collectors;
 
-/**
- * Page Object экрана поиска мобильного приложения Wikipedia.
- *
- * <p>
- * Отвечает за:
- * <ul>
- *     <li>ввод поискового запроса</li>
- *     <li>получение результатов поиска</li>
- *     <li>переход к статье из результатов</li>
- * </ul>
- * </p>
- */
-public class SearchPage {
+public class SearchPage extends BasePage {
 
-    private final AndroidDriver driver;
-    private final WebDriverWait wait;
+    private final By searchBar = AppiumBy.androidUIAutomator(
+            "new UiSelector().textStartsWith(\"Search Wikipedia\")");
 
-    /**
-     * Поле ввода поискового запроса
-     */
-    private final By searchInput =
-            By.id("org.wikipedia.alpha:id/search_src_text");
-
-    /**
-     * Заголовки найденных статей
-     */
-    private final By searchResults =
-            By.id("org.wikipedia.alpha:id/page_list_item_title");
-
-    public SearchPage(AndroidDriver driver) {
-        this.driver = driver;
-        this.wait = new WebDriverWait(driver, Duration.ofSeconds(15));
+    public SearchPage(AndroidDriver driver, Duration timeout, String appPackage) {
+        super(driver, timeout, appPackage);
     }
 
-    /**
-     * Ввод поискового запроса
-     *
-     * @param query текст запроса
-     */
-    public void enterQuery(String query) {
-
-        wait.until(
-                ExpectedConditions.presenceOfElementLocated(searchInput)
-        ).sendKeys(query);
-
-        System.out.println("[INFO] Search query entered: " + query);
-    }
-
-    /**
-     * Получение списка результатов поиска
-     *
-     * @return список элементов результатов
-     */
-    public List<WebElement> getResults() {
-
-        wait.until(
-                ExpectedConditions.presenceOfElementLocated(searchResults)
-        );
-
-        List<WebElement> results = driver.findElements(searchResults);
-
-        System.out.println("[INFO] Search results found: " + results.size());
-
-        return results;
-    }
-
-    /**
-     * Проверка наличия результатов поиска
-     *
-     * @return true — если результаты присутствуют
-     */
-    public boolean hasResults() {
-
-        boolean hasResults = !getResults().isEmpty();
-
-        if (hasResults) {
-            System.out.println("[INFO] Search results are present");
-        } else {
-            System.out.println("[WARN] No search results found");
+    public void search(String query) {
+        By input = id("search_src_text");
+        wait.until(d -> !d.findElements(input).isEmpty()
+                || !d.findElements(searchBar).isEmpty());
+        if (driver.findElements(input).isEmpty()) {
+            click(searchBar);
         }
-
-        return hasResults;
+        visible(input).sendKeys(query);
     }
 
-    /**
-     * Открывает первый результат поиска
-     */
-    public void openFirstResult() {
+    /** Ждёт, пока в выдаче появится текст запроса. */
+    public void waitForResults(String query) {
+        wait.ignoring(StaleElementReferenceException.class).until(d -> resultTexts().stream()
+                .map(WebElement::getText)
+                .collect(Collectors.toList())
+                .stream()
+                .anyMatch(t -> t.toLowerCase().contains(query.toLowerCase())));
+    }
 
-        getResults().get(0).click();
+    public void openResult(String title) {
+        wait.ignoring(StaleElementReferenceException.class).until(d -> {
+            for (WebElement item : resultTexts()) {
+                if (item.getText().equals(title)) {
+                    item.click();
+                    return true;
+                }
+            }
+            return false;
+        });
+    }
 
-        System.out.println("[INFO] First search result opened");
+    private List<WebElement> resultTexts() {
+        return driver.findElements(By.xpath("//*[@resource-id='"
+                + resourceId("fragment_search_results") + "']//android.widget.TextView"));
     }
 }

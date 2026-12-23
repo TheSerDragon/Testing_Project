@@ -1,224 +1,122 @@
-# Автоматизированные UI-тесты: Яндекс.Погода + Wikipedia (Android)
+# Testing_Project
 
+Автотесты на Java и TestNG:
 
-В репозитории реализованы:
-- **Web UI автотесты** для сайта **Яндекс.Погода** (Selenium + TestNG)
-- **Mobile UI автотесты** для Android-приложения **Wikipedia (alpha)** (Appium + TestNG)
+- веб-тесты сайта [Яндекс Погода](https://yandex.ru/pogoda) (Selenium WebDriver, Page Object);
+- мобильные тесты Android-приложения Wikipedia (Appium).
 
----
+## Окружение
 
-## Реализованные возможности
+| Инструмент | Требуется | Проверено на |
+|---|---|---|
+| ОС | — | Windows 11 |
+| JDK | 11 или выше | Corretto 23.0.2 |
+| IDE или Maven | IntelliJ IDEA либо Maven 3.8+ | IntelliJ IDEA 2025.2.1 |
+| Браузер | Chrome (по умолчанию), Firefox, Edge | Chrome 159 |
+| Node.js и Appium | Appium с драйвером UiAutomator2 | Appium 4.1.0, uiautomator2 10.8.8 |
+| Android | эмулятор или устройство | Pixel 7a, Android 17 |
+| Приложение | Wikipedia Alpha (`org.wikipedia.alpha`), язык английский | APK из релиза `app-v1` |
 
-### Web (Selenium)
-- **Стабильные сценарии**:
-   - открытие главной страницы Яндекс.Погоды
-   - открытие страницы города по прямому URL
-   - навигация через меню на «Карту осадков»
-   - проверка наличия основных UI-элементов на главной странице
-- **Page Object Model**: логика действий вынесена в `WeatherMainPage`
-- **Явные ожидания**: `WebDriverWait` там, где это критично для стабильности
-- **Конфигурация** через `src/test/resources/web-test.properties`
+Библиотеки подключаются через Maven: Selenium 4.20.0, Appium Java Client 9.2.2, TestNG 7.9.0, WebDriverManager 5.7.0.
 
-### Mobile (Appium)
-- **Стабильные сценарии**:
-   - запуск приложения и проверка главного экрана
-   - поиск статьи
-   - открытие статьи из результатов поиска
-   - прокрутка статьи (проверка изменения контента через PageSource)
-- **Page Object Model**: `MainPage`, `SearchPage`, `ArticlePage`
-- **Обработка всплывающих окон Wikipedia** (например, *Wikipedia Games*, *Customize Toolbar*) без клика по лишним кнопкам
-- **Конфигурация** через `src/test/resources/mobile-test.properties`
-
----
-
-## Технологический стек
-
-- **Язык**: Java 23
-- **Сборка**: Maven 4.0.0
-- **Тестовый фреймворк**: TestNG 7.9.0
-- **Web UI**: Selenium WebDriver 4.20.0 + WebDriverManager 5.7.0
-- **Mobile UI**: Appium Java Client 9.2.2 + UiAutomator2
-- **IDE**: IntelliJ IDEA
-
----
-
-## Структура проекта
+## Структура
 
 ```
 src/test/java/ru/mifi/testing/
-├── mobile/
-│   ├── base/                    # BaseMobileTest (Appium driver lifecycle)
-│   ├── config/                  # MobileTestConfig (чтение mobile-test.properties)
-│   ├── pages/                   # Page Objects (MainPage, SearchPage, ArticlePage)
-│   └── tests/                   # AppLaunchTest, SearchTest, OpenArticleTest, ScrollArticleTest
-└── web/
-    ├── base/                    # BaseWebTest (WebDriver lifecycle)
-    ├── config/                  # WebTestConfig (чтение web-test.properties)
-    ├── pages/                   # WeatherMainPage
-    └── tests/                   # OpenWeatherPageTest и др.
-
+├── utils/      Config
+├── web/        base, pages, tests
+└── mobile/     base, pages, tests
 src/test/resources/
-├── mobile-test.properties
-└── web-test.properties
+├── web-test.properties
+└── mobile-test.properties
+testng-web.xml
+testng-mobile.xml
 ```
 
----
+## Клонирование
 
-## Требования к окружению
-
-### Web (Selenium)
-- JDK 11+ или выше
-- Maven 4.0.0
-- Google Chrome
-- WebDriver настраивается автоматически через **WebDriverManager**
-
-### Mobile (Appium + Android Emulator)
-- JDK 11+
-- Maven 4.0.0
-- **Android Studio** + Android SDK (SDK Platforms, Platform-Tools)
-- **Android Emulator (AVD)** (рекомендуется Pixel 7a / API 36+)
-- **Node.js + npm**
-- **Appium Server 2.x** + драйвер **UiAutomator2**
-- Приложение **Wikipedia (org.wikipedia.alpha)** установлено на эмуляторе
-
----
-
-## Быстрый запуск
-
-### 1) Клонирование репозитория
 ```bash
 git clone https://github.com/TheSerDragon/Testing_Project.git
 cd Testing_Project
 ```
 
-### 2) Установка зависимостей
+## Веб-тесты
+
+В IDE: правой кнопкой по `testng-web.xml` → Run.
+
+Через Maven:
+
 ```bash
-mvn clean install "-DskipTests"
+mvn clean test
+mvn clean test "-Dbrowser=firefox" "-Dheadless=true"
 ```
 
----
+| Класс | Сценарии | Запусков |
+|---|---|---|
+| MainPageTest | открытие главной страницы, отображение основных элементов | 2 |
+| CityPageTest | страницы погоды трёх городов (DataProvider) | 3 |
+| NavigationTest | переход на карту осадков через меню | 1 |
 
-## Web UI тестирование
+Если Яндекс показывает капчу, тест завершается с соответствующим сообщением: повторите запуск позже. Окна браузера во время тестов закрывать нельзя.
 
-### Конфигурация
-Файл: `src/test/resources/web-test.properties`
+## Мобильные тесты
 
-Пример:
-```properties
-base.url=https://yandex.ru/pogoda
-browser=chrome
-timeout.seconds=10
+### 1. Подготовка (один раз)
+
+1. Установить [Node.js](https://nodejs.org), затем Appium и драйвер:
+   ```bash
+   npm i -g appium
+   appium driver install uiautomator2
+   ```
+2. Установить [Android Studio](https://developer.android.com/studio) и создать эмулятор в Device Manager (проверено на Pixel 7a, Android 17).
+3. Задать переменные окружения `ANDROID_HOME` (путь к Android SDK) и `JAVA_HOME` (путь к JDK). В PowerShell:
+   ```powershell
+   setx ANDROID_HOME "$env:LOCALAPPDATA\Android\Sdk"
+   setx JAVA_HOME "C:\путь\к\jdk"
+   ```
+   После `setx` нужно открыть новое окно терминала.
+
+### 2. Установка приложения
+
+Запустить эмулятор и скачать APK из [релиза app-v1](https://github.com/TheSerDragon/Testing_Project/releases/tag/app-v1). Установить:
+
+```powershell
+& "$env:ANDROID_HOME\platform-tools\adb.exe" install -r путь\к\wikipedia-alpha.apk
 ```
 
-### Запуск
-Запустить **только web-тесты** (без mobile):
-```bash
-mvn test "-Dtest=OpenWeatherPageTest,OpenCityWeatherPageTest,NavigationMenuTest,WeatherPageUiElementsTest"
-```
+На других сборках Wikipedia Alpha интерфейс может отличаться, и тесты могут не пройти.
 
-Запуск конкретного теста:
-```bash
-mvn test "-Dtest=OpenWeatherPageTest"
-```
+### 3. Запуск
 
----
+1. Эмулятор запущен, в нём есть интернет, `adb devices` показывает `emulator-5554`.
+2. В отдельном окне запустить сервер и не закрывать его (в PowerShell — `appium.cmd`):
+   ```bash
+   appium
+   ```
+3. В IDE: правой кнопкой по `testng-mobile.xml` → Run. Либо через Maven:
+   ```bash
+   mvn clean test "-Dsuite=testng-mobile.xml"
+   ```
 
-## Mobile UI тестирование
+Другое имя эмулятора задаётся в `mobile-test.properties` или параметром `-Dmobile.deviceName=emulator-5556`.
 
-### Конфигурация
-Файл: `src/test/resources/mobile-test.properties`
+| Класс | Сценарии | Запусков |
+|---|---|---|
+| AppLaunchTest | прохождение приветствия и открытие главного экрана | 1 |
+| SearchTest | поиск по запросам Java, Selenium, Android (DataProvider) | 3 |
+| ArticleTest | заголовок статьи и наличие разделов в оглавлении | 2 |
 
-Пример:
-```properties
-mobile.appium.server.url=http://127.0.0.1:4723
-mobile.platformName=Android
-mobile.platformVersion=16
-mobile.deviceName=emulator-5554
-mobile.automationName=UiAutomator2
+Текст статьи отображается в WebView и в release-сборке недоступен для автоматизации, поэтому заголовок и разделы проверяются по оглавлению (кнопка Contents).
 
-mobile.appPackage=org.wikipedia.alpha
-mobile.appActivity=org.wikipedia.main.MainActivity
+## Отчёты
 
-mobile.noReset=false
-mobile.newCommandTimeout=180
-mobile.autoGrantPermissions=true
-```
+При запуске через Maven: `target/surefire-reports/index.html`. При запуске из IDE результаты видны в окне Run.
 
-### Установка Appium 2 и драйвера UiAutomator2
-```bash
-npm i -g appium
-appium driver install uiautomator2
-appium --version
-```
+## Типичные проблемы
 
-### Запуск Appium Server
-```bash
-appium --address 127.0.0.1 --port 4723
-```
-
-### Запуск эмулятора и проверка устройства
-1. Запустить AVD в Android Studio (Device Manager)
-2. Проверить, что устройство видно:
-```bash
-adb devices
-```
-
-### Установка Wikipedia APK (если требуется)
-Если приложение не установлено:
-```bash
-adb install -r wikipedia.apk
-```
-
-### Запуск тестов
-Запустить **только mobile-тесты**:
-```bash
-mvn test "-Dtest=AppLaunchTest,SearchTest,OpenArticleTest,ScrollArticleTest"
-```
-
-Запуск конкретного теста:
-```bash
-mvn test "-Dtest=OpenArticleTest"
-```
-
-> Примечание: предупреждение `SLF4J(W): No SLF4J providers were found` не влияет на выполнение тестов — логирование в проекте выполняется через `System.out.println`.
-
----
-
-## Реализованные тестовые сценарии
-
-### Web (Яндекс.Погода)
-Активные стабильные тесты:
-- `OpenWeatherPageTest` — открытие главной страницы
-- `OpenCityWeatherPageTest` — открытие страницы погоды Москвы по URL
-- `NavigationMenuTest` — переход на «Карту осадков» через меню
-- `WeatherPageUiElementsTest` — проверка основных UI-элементов
-
-Демонстрационные (отключены `enabled = false` из-за нестабильности SPA-suggest/JS-кликов):
-- `CitySearchViaFormTest`
-- `NavigationMenuJsClickTest`
-
-### Mobile (Wikipedia alpha)
-- `AppLaunchTest` — приложение запускается, главный экран доступен
-- `SearchTest` — поиск статьи по запросу `Java` даёт результаты
-- `OpenArticleTest` — открытие первой найденной статьи
-- `ScrollArticleTest` — прокрутка статьи, проверка изменения PageSource
-
----
-
-## Чек по критериям оценивания
-
-### 1) Web-тесты
-- **Покрытие тестами основных сценариев**: реализовано 4 стабильных ключевых сценария
-- **Качество реализации тестов и техника автоматизации**: Page Object, ожидания, локаторы вынесены
-- **Настройка окружения и запуск тестов**: конфиг + инструкции в README
-
-### 2) Mobile-тесты
-- **Покрытие мобильных сценариев**: реализовано 4 сценария (поиск, открытие, скролл, запуск)
-- **Корректность настройки Appium и окружения**: capabilities через `mobile-test.properties`, описаны шаги запуска
-- **Качество кода мобильных тестов**: Page Object, минимальные дубли, безопасное закрытие попапов
-
-### 3) Качество проекта, структура, архитектура
-- Пакеты разделены по зонам ответственности, единый стиль, Page Object
-
-### 4) Документация (README + инструкции)
-- README содержит инструкции по Web и Mobile и конфиги
+| Сообщение | Решение |
+|---|---|
+| `ConnectException` | не запущен Appium Server |
+| `Neither ANDROID_HOME nor ANDROID_SDK_ROOT` | задать переменную и перезапустить Appium из нового окна |
+| `Could not find a connected Android device` | запустить эмулятор, проверить `adb devices` |
+| поиск не даёт результатов | проверить интернет на эмуляторе |
